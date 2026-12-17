@@ -29,6 +29,9 @@ def _build_worker(session: AsyncSession, organization_id: int) -> Worker:
         chunk_overlap=settings.ai_chunk_overlap,
         top_k=settings.ai_retrieval_top_k,
         allow_fallback=settings.ai_use_fallback,
+        embedding_provider=settings.ai_embedding_provider,
+        embedding_model=settings.openai_embedding_model,
+        openai_api_key=settings.openai_api_key,
     )
     return Worker(
         session=session,

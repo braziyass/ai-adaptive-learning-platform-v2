@@ -15,3 +15,6 @@ class AISettings:
     top_k: int = 5
     min_score: float = 0.2
     allow_fallback: bool = False
+    embedding_provider: str = "hash"
+    embedding_model: str = "text-embedding-3-small"
+    openai_api_key: str = ""
