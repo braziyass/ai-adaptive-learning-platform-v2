@@ -89,5 +89,3 @@ Le fichier [`render.yaml`](render.yaml) décrit tout le déploiement sur [Render
 ## Auteurs
 
 - **Mohammed Yassine Labrazi** — [LinkedIn](https://www.linkedin.com/in/mohammed-yassine-labrazi-a83022177/) · [labrazimohammedyassine90@gmail.com](mailto:labrazimohammedyassine90@gmail.com)
-- **Mohammed Ben-Azza**
-- **Abdeljalil Achalhi**
