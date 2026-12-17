@@ -2,7 +2,7 @@
 
 Plateforme d'apprentissage adaptatif fondée sur l'**IA générative textuelle** : un LLM (Qwen via Groq), encadré par une architecture **RAG** (PyMuPDF, embeddings, FAISS), génère automatiquement en français des leçons, des quiz, des tests de positionnement et des tests de validation à partir des supports de cours PDF. Chaque étudiant est positionné sur l'un des 4 niveaux puis progresse en réussissant les tests de validation.
 
-Projet du module *Intelligence Artificielle Générative Textuelle*, EMSI, 5ᵉ année, filière AISDR (2025 – 2026).
+
 
 **Démo en ligne :** https://ai-learning-labrazi.onrender.com  
 _Hébergement gratuit : le premier chargement peut prendre environ une minute le temps que le serveur se réveille._
@@ -19,7 +19,6 @@ Essayez l'application sur **https://ai-learning-labrazi.onrender.com** avec l'un
 
 Ils sont créés automatiquement au démarrage de l'API (`backend/scripts/create_admin.py`, désactivable avec `SEED_DEMO_ACCOUNTS=false`) et sont aussi affichés sur la page de connexion.
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/braziyass/ai-adaptive-learning-platform-v2)
 
 ![Page d'accueil](docs/screenshots/01-accueil.jpg)
 
