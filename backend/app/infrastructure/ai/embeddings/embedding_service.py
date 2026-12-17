@@ -54,3 +54,23 @@ class EmbeddingService:
 
     def embed_many(self, texts: list[str]) -> list[list[float]]:
         return self.provider.embed_texts(texts)
+
+
+def build_embedding_service(
+    provider: str,
+    api_key: str | None = None,
+    model: str = "text-embedding-3-small",
+) -> EmbeddingService:
+    """Create the embedding service selected by AI_EMBEDDING_PROVIDER."""
+    name = (provider or "hash").strip().lower()
+    if name == "hash":
+        return EmbeddingService(HashEmbeddingProvider())
+    if name == "openai":
+        if not (api_key or "").strip():
+            raise RuntimeError(
+                "AI_EMBEDDING_PROVIDER=openai requires OPENAI_API_KEY in backend/.env"
+            )
+        return EmbeddingService(OpenAIEmbeddingProvider(model=model, api_key=api_key))
+    raise ValueError(
+        f"Unknown AI_EMBEDDING_PROVIDER '{provider}'. Use 'hash' or 'openai'."
+    )

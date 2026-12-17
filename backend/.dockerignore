@@ -1,0 +1,11 @@
+.venv
+.venv-fresh
+__pycache__
+*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+.env
+uvicorn.log
+app/storage

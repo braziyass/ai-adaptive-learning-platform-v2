@@ -40,7 +40,8 @@ Frontend
 
 AI
 
-- OpenAI
+- Groq (Qwen) for generation
+- OpenAI embeddings (optional, for semantic search)
 - PyMuPDF
 - FAISS
 - RAG
