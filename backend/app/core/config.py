@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     ai_chunk_store_path: str = Field(default="app/storage/cache/ai/chunks.json")
     ai_generated_asset_dir: str = Field(default="app/storage/cache/ai/generated")
     ai_use_fallback: bool = Field(default=False)
+    # "hash" = offline keyword embeddings (no API key needed);
+    # "openai" = semantic embeddings through the OpenAI API (recommended for real RAG).
+    ai_embedding_provider: str = Field(default="hash")
+    openai_api_key: str = Field(default="")
+    openai_embedding_model: str = Field(default="text-embedding-3-small")
 
     # NoDecode: accept a plain comma-separated string in .env (e.g. CORS_ORIGINS=http://a,http://b)
     # instead of requiring a JSON array literal, which is easy to get wrong by hand.

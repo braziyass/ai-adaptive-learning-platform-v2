@@ -15,7 +15,7 @@ from app.domain.entities.question import Question as DomainQuestion
 from app.infrastructure.ai.chunking.chunking_service import ChunkingService
 from app.infrastructure.ai.cleaning.text_cleaner import TextCleaner
 from app.infrastructure.ai.config import AISettings
-from app.infrastructure.ai.embeddings.embedding_service import EmbeddingService
+from app.infrastructure.ai.embeddings.embedding_service import build_embedding_service
 from app.infrastructure.ai.extraction.pdf_extractor import PDFExtractor
 from app.infrastructure.ai.generators.lessons.lesson_generator import LessonGenerator
 from app.infrastructure.ai.generators.placement.placement_test_generator import PlacementTestGenerator
@@ -179,8 +179,20 @@ class Worker:
         self.pdf_extractor = PDFExtractor()
         self.text_cleaner = TextCleaner()
         self.chunking_service = ChunkingService(self.settings.chunk_size, self.settings.chunk_overlap)
-        self.embedding_service = EmbeddingService()
-        self.vector_store = VectorStoreService(self.embedding_service, self.settings.cache_dir / "faiss.index", self.settings.cache_dir / "chunks.json")
+        self.embedding_service = build_embedding_service(
+            self.settings.embedding_provider,
+            api_key=self.settings.openai_api_key,
+            model=self.settings.embedding_model,
+        )
+        # Vectors from different providers are not comparable, so each provider
+        # keeps its own index. "hash" keeps the original file names.
+        provider = (self.settings.embedding_provider or "hash").strip().lower()
+        suffix = "" if provider == "hash" else f"-{provider}"
+        self.vector_store = VectorStoreService(
+            self.embedding_service,
+            self.settings.cache_dir / f"faiss{suffix}.index",
+            self.settings.cache_dir / f"chunks{suffix}.json",
+        )
         self.retriever = RetrieverService(self.vector_store)
         self.prompt_builder = PromptBuilder()
         self.parser = JSONParser()
