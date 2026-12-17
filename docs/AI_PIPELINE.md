@@ -36,7 +36,7 @@ Prompt Builder
 
 ↓
 
-GPT
+LLM (Groq · Qwen)
 
 ↓
 
