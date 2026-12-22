@@ -26,6 +26,7 @@ import {
   useUpdateTeacherMutation,
   useUploadPdfMutation,
 } from "@/lib/query-hooks";
+import { getApiErrorMessage } from "@/lib/api";
 import type { AdminPlacementTestQuestionInput, GeneratedArtifactResponse, PdfIngestionResponse, StudentFormValues } from "@/types/api";
 
 const emptyStudent: StudentFormValues = {
@@ -143,7 +144,7 @@ export function AdminDashboardPage() {
       setLoadedPlacementTestId(null);
       await placementTestQuery.refetch();
     } catch (error) {
-      setPlacementGenError(error instanceof Error ? error.message : "Impossible de générer le test de positionnement.");
+      setPlacementGenError(getApiErrorMessage(error, "Impossible de générer le test de positionnement."));
     }
   }
 
@@ -154,7 +155,7 @@ export function AdminDashboardPage() {
       await updatePlacementTest.mutateAsync({ title: editTitle, subject: editSubject, questions: editQuestions });
       setPlacementSaveSuccess(true);
     } catch (error) {
-      setPlacementSaveError(error instanceof Error ? error.message : "Impossible d'enregistrer les modifications.");
+      setPlacementSaveError(getApiErrorMessage(error, "Impossible d'enregistrer les modifications."));
     }
   }
 
@@ -432,7 +433,7 @@ export function AdminDashboardPage() {
                   const result = await uploadPdf.mutateAsync(selectedPdf);
                   setPdfIngestion(result);
                 } catch (error) {
-                  const message = error instanceof Error ? error.message : "Impossible d'envoyer le PDF.";
+                  const message = getApiErrorMessage(error, "Impossible d'envoyer le PDF.");
                   setPdfIngestionError(message);
                 }
               }}
@@ -486,6 +487,7 @@ export function AdminDashboardPage() {
               onSubmit={async (event) => {
                 event.preventDefault();
                 setGenerationError(null);
+                setGeneratedArtifact(null);
 
                 let parsedContext: Record<string, unknown> = {};
                 if (generationContext.trim()) {
@@ -501,8 +503,12 @@ export function AdminDashboardPage() {
                   }
                 }
 
-                if (needsCourse && generationCourseId === null && !generationCourseTitle.trim()) {
-                  setGenerationError("Sélectionnez un cours ou indiquez le nom d'un nouveau cours.");
+                if (!generationTitle.trim() || !generationSubject.trim()) {
+                  setGenerationError("Renseignez le titre et la matière.");
+                  return;
+                }
+                if (needsCourse && generationCourseId === null && (needsLesson || !generationCourseTitle.trim())) {
+                  setGenerationError(needsLesson ? "Sélectionnez un cours." : "Sélectionnez un cours ou indiquez le nom d'un nouveau cours.");
                   return;
                 }
                 if (needsLesson && generationLessonId === null) {
@@ -529,7 +535,7 @@ export function AdminDashboardPage() {
                   });
                   setGeneratedArtifact(result);
                 } catch (error) {
-                  const message = error instanceof Error ? error.message : "Impossible de générer la ressource.";
+                  const message = getApiErrorMessage(error, "Impossible de générer la ressource.");
                   setGenerationError(message);
                 }
               }}
@@ -545,6 +551,7 @@ export function AdminDashboardPage() {
                       setGenerationCourseId(null);
                       setGenerationCourseTitle("");
                       setGenerationLessonId(null);
+                      setGenerationError(null);
                     }}
                     className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-sm outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-200"
                   >
@@ -584,6 +591,19 @@ export function AdminDashboardPage() {
                         <option key={course.id} value={course.id}>{course.title} · {course.subject}</option>
                       ))}
                     </select>
+                    {coursesQuery.isLoading ? <p className="text-xs text-slate-500">Chargement des cours...</p> : null}
+                    {coursesQuery.isError ? (
+                      <p className="text-xs text-rose-600">
+                        Impossible de charger les cours.{" "}
+                        <button type="button" className="font-medium underline" onClick={() => void coursesQuery.refetch()}>Réessayer</button>
+                      </p>
+                    ) : null}
+                    {needsLesson && coursesQuery.data?.length === 0 ? (
+                      <p className="text-xs text-amber-600">
+                        Aucun cours n'existe encore. Un quiz se rattache à une leçon : générez-en une d'abord.{" "}
+                        <button type="button" className="font-medium underline" onClick={() => setArtifactType("lesson")}>Générer une leçon</button>
+                      </p>
+                    ) : null}
                     {!needsLesson && generationCourseId === null ? (
                       <Input
                         placeholder="Nom du nouveau cours (ex. Mathématiques CE1)"
@@ -608,6 +628,8 @@ export function AdminDashboardPage() {
                         <option key={lesson.id} value={lesson.id}>{lesson.title} (niveau {lesson.level})</option>
                       ))}
                     </select>
+                    {generationCourseId !== null && courseLessonsQuery.isLoading ? <p className="text-xs text-slate-500">Chargement des leçons...</p> : null}
+                    {courseLessonsQuery.isError ? <p className="text-xs text-rose-600">Impossible de charger les leçons de ce cours.</p> : null}
                     {generationCourseId !== null && courseLessonsQuery.data?.length === 0 ? (
                       <p className="text-xs text-amber-600">Ce cours n'a pas encore de leçon. Générez-en une d'abord.</p>
                     ) : null}

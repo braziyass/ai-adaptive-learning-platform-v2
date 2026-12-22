@@ -99,6 +99,26 @@ api.interceptors.response.use(
   },
 );
 
+/** Prefer the API's own explanation over axios' "Request failed with status code ...". */
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const detail = (error.response?.data as { detail?: unknown } | undefined)?.detail;
+    if (typeof detail === "string" && detail) {
+      return detail;
+    }
+    if (Array.isArray(detail)) {
+      const messages = detail
+        .map((item: { loc?: unknown[]; msg?: string }) => [item.loc?.[item.loc.length - 1], item.msg].filter(Boolean).join(" : "))
+        .filter(Boolean);
+      if (messages.length) {
+        return messages.join(" ; ");
+      }
+    }
+    return fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 export const authApi = {
   login(payload: LoginRequest) {
     return api.post<AuthTokens>("/auth/login", payload).then((response: AxiosResponse<AuthTokens>) => response.data);
