@@ -151,6 +151,7 @@ export function useSubmitValidationTestMutation() {
         queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableValidationTests }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentValidationResults }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentUnlockedLessons }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableQuizzes }),
       ]);
     },
   });
@@ -166,6 +167,8 @@ export function useSubmitPlacementTestMutation() {
     mutationFn: studentApi.submitPlacementTest,
     onSuccess: async () => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableQuizzes }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableValidationTests }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentProfile }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentCurrentLevel }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentUnlockedLessons }),
