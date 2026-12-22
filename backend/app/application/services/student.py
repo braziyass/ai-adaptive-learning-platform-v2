@@ -127,7 +127,7 @@ class StudentModuleService:
                 and_(ProgressModel.lesson_id == LessonModel.id, ProgressModel.student_id == student.id),
             )
             .outerjoin(QuizModel, QuizModel.lesson_id == LessonModel.id)
-            .where(ChapterModel.order <= student.current_level, CourseModel.organization_id == self.organization_id)
+            .where(ChapterModel.order == student.current_level, CourseModel.organization_id == self.organization_id)
             .order_by(ChapterModel.order.asc(), LessonModel.id.asc())
         )
         result = await self.session.execute(stmt)
@@ -203,7 +203,7 @@ class StudentModuleService:
 
     async def get_available_quizzes(self, current_user: DomainUser) -> Sequence[AvailableQuizDTO]:
         student, _ = await self._load_student_and_user(current_user)
-        return await self._available_quizzes(student, level_filter=ChapterModel.order <= student.current_level)
+        return await self._available_quizzes(student, level_filter=ChapterModel.order == student.current_level)
 
     async def get_available_validation_tests(self, current_user: DomainUser) -> Sequence[AvailableQuizDTO]:
         student, _ = await self._load_student_and_user(current_user)
@@ -332,8 +332,8 @@ class StudentModuleService:
         quiz_repo = QuizRepositoryImpl(self.session)
 
         quiz = await quiz_repo.get_by_id(quiz_id)
-        if quiz is None or not await self._quiz_in_organization(quiz_id):
-            raise StudentNotFoundError("Quiz not found")
+        if quiz is None or not await self._quiz_in_organization(quiz_id, level_filter=ChapterModel.order == student.current_level):
+            raise StudentNotFoundError("Quiz not found for your current level")
 
         score, total, correct, details = await self._grade_quiz_answers(quiz_id, answers)
 
