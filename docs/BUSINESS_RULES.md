@@ -28,7 +28,7 @@ Level 3
 
 Level 4
 
-Students only access unlocked levels.
+Students only access the lessons and quizzes of their current level: neither higher levels nor levels already passed.
 
 Each level contains
 
