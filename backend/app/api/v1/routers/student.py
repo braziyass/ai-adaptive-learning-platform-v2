@@ -22,7 +22,6 @@ from app.presentation.schemas.student_module import (
     QuizSubmissionResponse,
 )
 import logging
-import traceback
 
 router = APIRouter(prefix="/student", dependencies=[Depends(get_current_student_user)])
 
@@ -121,11 +120,11 @@ async def submit_quiz(
 ):
     try:
         return await use_case.submit_quiz(current_user, quiz_id, payload.answers)
+    except StudentNotFoundError as exc:
+        raise _translate_error(exc)
     except Exception as exc:
         logging.exception("Error submitting quiz %s for user %s", quiz_id, getattr(current_user, 'id', None))
-        tb = traceback.format_exc()
-        # also include traceback in the error detail to aid local debugging
-        raise _translate_error(Exception(f"{exc}\n\nTraceback:\n{tb}"))
+        raise _translate_error(exc)
 
 
 @router.get("/validation-tests", response_model=list[AvailableQuizResponse])
