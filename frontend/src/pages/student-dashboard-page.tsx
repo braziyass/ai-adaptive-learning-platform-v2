@@ -78,7 +78,7 @@ export function StudentDashboardPage() {
             <MetricLine icon={ClipboardCheck} label="Quiz terminés" value={String(quizzesQuery.data?.length ?? 0)} />
             <MetricLine icon={Trophy} label="Leçons terminées" value={String(completedCount)} />
             <MetricLine icon={BookOpen} label="Leçons débloquées" value={String(lessonsQuery.data?.length ?? 0)} />
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">Réussissez le test de validation de votre niveau (score ≥ 80%) pour débloquer le niveau suivant.</div>
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">Réussissez un test de validation dans chaque cours de votre niveau (score ≥ 80 %) pour débloquer le niveau suivant.</div>
           </CardContent>
         </Card>
       </div>

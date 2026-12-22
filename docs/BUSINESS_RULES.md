@@ -42,7 +42,9 @@ Quiz
 
 Validation Test
 
-Student must score at least 80%
+Student must score at least 80%, in every course that has a quiz at their level, to reach the next level.
+
+The pass bonus is awarded once per course and level.
 
 Otherwise repeat.
 

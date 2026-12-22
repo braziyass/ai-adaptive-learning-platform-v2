@@ -13,7 +13,7 @@ class LevelingService:
     Business rules (docs/BUSINESS_RULES.md): a placement score of 0-30 maps
     to level 1, 31-60 to level 2, 61-80 to level 3, 81-100 to level 4. A
     student advances past their current level only by scoring at least 80%
-    on that level's validation test.
+    on a validation test of that level in every course that has one.
     """
 
     @staticmethod
@@ -39,6 +39,11 @@ class LevelingService:
     @staticmethod
     def is_validation_pass(score: int | None) -> bool:
         return score is not None and score >= VALIDATION_PASS_THRESHOLD
+
+    @staticmethod
+    def is_passable(gradable_questions: int, total_questions: int) -> bool:
+        """Whether a test can reach the pass threshold; ones that cannot must not block students."""
+        return total_questions > 0 and int(gradable_questions / total_questions * 100) >= VALIDATION_PASS_THRESHOLD
 
     @staticmethod
     def next_level(current_level: int) -> int:

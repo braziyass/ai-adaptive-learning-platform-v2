@@ -9,6 +9,7 @@ from app.presentation.dependencies import get_current_student_user, get_student_
 from app.presentation.schemas.student_module import (
     AvailableQuizResponse,
     CompletedQuizResponse,
+    CourseValidationStatusResponse,
     PlacementTestResponse,
     PlacementTestSubmissionRequest,
     PlacementTestSubmissionResponse,
@@ -134,6 +135,17 @@ async def get_available_validation_tests(
 ):
     try:
         return await use_case.get_available_validation_tests(current_user)
+    except Exception as exc:
+        raise _translate_error(exc)
+
+
+@router.get("/validation-status", response_model=list[CourseValidationStatusResponse])
+async def get_validation_status(
+    current_user: DomainUser = Depends(get_current_student_user),
+    use_case: StudentModuleUseCase = Depends(get_student_module_use_case),
+):
+    try:
+        return await use_case.get_validation_status(current_user)
     except Exception as exc:
         raise _translate_error(exc)
 

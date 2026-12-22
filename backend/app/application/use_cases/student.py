@@ -4,6 +4,7 @@ from typing import Sequence
 
 from app.application.dtos.student_module import (
     CompletedQuizDTO,
+    CourseValidationStatusDTO,
     PlacementTestDTO,
     PlacementTestSubmissionResultDTO,
     StudentCurrentLevelDTO,
@@ -49,6 +50,9 @@ class StudentModuleUseCase:
 
     async def get_available_validation_tests(self, current_user: DomainUser) -> Sequence[AvailableQuizDTO]:
         return await self.service.get_available_validation_tests(current_user)
+
+    async def get_validation_status(self, current_user: DomainUser) -> Sequence[CourseValidationStatusDTO]:
+        return await self.service.get_validation_status(current_user)
 
     async def submit_validation_test(self, current_user: DomainUser, quiz_id: int, answers: list[dict]) -> ValidationTestSubmissionResultDTO:
         return await self.service.submit_validation_test(current_user, quiz_id, answers)
