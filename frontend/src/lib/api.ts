@@ -27,6 +27,7 @@ import type {
   TeacherStatistics,
   TeacherStudentSummary,
   UnlockedLesson,
+  CourseValidationStatus,
   ValidationTestResult,
   ValidationTestSubmissionResult,
   QuizSubmissionRequest,
@@ -197,6 +198,9 @@ export const studentApi = {
   },
   validationResults() {
     return api.get<ValidationTestResult[]>("/student/validation-results").then((response: AxiosResponse<ValidationTestResult[]>) => response.data);
+  },
+  validationStatus() {
+    return api.get<CourseValidationStatus[]>("/student/validation-status").then((response: AxiosResponse<CourseValidationStatus[]>) => response.data);
   },
   availableValidationTests() {
     return api.get<AvailableQuiz[]>("/student/validation-tests").then((response: AxiosResponse<AvailableQuiz[]>) => response.data);

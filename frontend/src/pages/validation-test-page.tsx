@@ -4,16 +4,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common/page-header";
-import { useStudentAvailableValidationTestsQuery, useStudentValidationResultsQuery, useSubmitValidationTestMutation } from "@/lib/query-hooks";
+import { useStudentAvailableValidationTestsQuery, useStudentValidationResultsQuery, useStudentValidationStatusQuery, useSubmitValidationTestMutation } from "@/lib/query-hooks";
 import type { QuizSubmissionRequest, ValidationTestSubmissionResult } from "@/types/api";
 
 export function ValidationTestPage() {
   const availableQuery = useStudentAvailableValidationTestsQuery();
   const historyQuery = useStudentValidationResultsQuery();
+  const statusQuery = useStudentValidationStatusQuery();
   const submitValidationTest = useSubmitValidationTestMutation();
 
   const [answers, setAnswers] = useState<Record<number, Record<number | string, string>>>({});
   const [results, setResults] = useState<Record<number, ValidationTestSubmissionResult | null>>({});
+  const [reachedLevel, setReachedLevel] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleOptionChange = (quizId: number, questionId: number | string, value: string) => {
@@ -22,11 +24,15 @@ export function ValidationTestPage() {
 
   const submitTest = async (quizId: number) => {
     setError(null);
+    setReachedLevel(null);
     const byQuestion = answers[quizId] ?? {};
     const payload: QuizSubmissionRequest = { answers: Object.entries(byQuestion).map(([qid, val]) => ({ question_id: Number(qid), answer: val })) };
     try {
       const res = await submitValidationTest.mutateAsync({ quizId, payload });
       setResults((prev) => ({ ...prev, [quizId]: res }));
+      if (res.leveled_up) {
+        setReachedLevel(res.new_level);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'envoyer le test de validation.");
     }
@@ -37,10 +43,35 @@ export function ValidationTestPage() {
       <PageHeader
         eyebrow="Test de validation"
         title="Test de validation du niveau actuel"
-        description="Obtenez au moins 80% pour valider votre niveau et débloquer le niveau suivant."
+        description="Obtenez au moins 80 % à un test dans chaque cours pour débloquer le niveau suivant."
       />
 
       {error ? <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{error}</div> : null}
+
+      {/* The passed test leaves the list once the level changes, so the message lives outside its card. */}
+      {reachedLevel ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">
+          Félicitations, vous êtes passé au niveau {reachedLevel} !
+        </div>
+      ) : null}
+
+      {statusQuery.data?.length ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Cours à valider à votre niveau</CardTitle>
+            <CardDescription>
+              {statusQuery.data.filter((course) => course.passed).length} sur {statusQuery.data.length} validé(s)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {statusQuery.data.map((course) => (
+              <Badge key={course.course_id} variant={course.passed ? "success" : "secondary"}>
+                {course.course_title} : {course.passed ? "validé" : "à valider"}
+              </Badge>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
         {availableQuery.data?.length === 0 ? (
@@ -98,6 +129,8 @@ export function ValidationTestPage() {
                       <p className="text-sm font-medium text-emerald-700">Félicitations, vous êtes passé au niveau {result.new_level} !</p>
                     ) : !result.passed ? (
                       <p className="text-sm text-slate-600">Score insuffisant (minimum 80%). Vous pouvez réessayer.</p>
+                    ) : result.remaining_courses?.length ? (
+                      <p className="text-sm text-slate-600">Cours validé. Les cours restants sont indiqués en haut de la page.</p>
                     ) : null}
                     <div className="space-y-2">
                       {result.details.map((d) => (

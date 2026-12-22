@@ -266,6 +266,13 @@ export interface ValidationTestSubmissionResult extends QuizSubmissionResult {
   passed: boolean;
   leveled_up: boolean;
   new_level: number;
+  remaining_courses: string[];
+}
+
+export interface CourseValidationStatus {
+  course_id: number;
+  course_title: string;
+  passed: boolean;
 }
 
 export interface PlacementTestQuestion {

@@ -10,6 +10,7 @@ from app.application.dtos.student_module import (
     AvailableQuizDTO,
     AvailableQuizQuestionDTO,
     CompletedQuizDTO,
+    CourseValidationStatusDTO,
     PlacementTestDTO,
     PlacementTestQuestionDTO,
     PlacementTestSubmissionResultDTO,
@@ -23,6 +24,7 @@ from app.application.dtos.student_module import (
 from app.application.services.audit import AuditLogger
 from app.application.services.leveling import LevelingService
 from app.domain.entities.user import User as DomainUser
+from app.infrastructure.db.models import AIGeneratedTest as GeneratedTestModel
 from app.infrastructure.db.models import Chapter as ChapterModel
 from app.infrastructure.db.models import Course as CourseModel
 from app.infrastructure.db.models import Question as QuestionModel
@@ -373,6 +375,66 @@ class StudentModuleService:
             points_awarded=points_awarded, details=details,
         )
 
+    async def _course_validation_status(self, student) -> list[CourseValidationStatusDTO]:
+        """Courses the student must validate at their current level, and whether they did.
+
+        Passes are read from stored validation submissions, not from lesson
+        progress, which an ordinary quiz attempt also overwrites.
+        """
+        rows = (
+            await self.session.execute(
+                select(CourseModel.id, CourseModel.title, QuizModel.id, QuestionModel.meta)
+                .join(ChapterModel, ChapterModel.course_id == CourseModel.id)
+                .join(LessonModel, LessonModel.chapter_id == ChapterModel.id)
+                .join(QuizModel, QuizModel.lesson_id == LessonModel.id)
+                .join(QuestionModel, QuestionModel.quiz_id == QuizModel.id)
+                .where(ChapterModel.order == student.current_level, CourseModel.organization_id == self.organization_id)
+                .order_by(CourseModel.id.asc())
+            )
+        ).all()
+        titles: dict[int, str] = {}
+        counts: dict[tuple[int, int], list[int]] = {}
+        for course_id, title, quiz_id, meta in rows:
+            titles[course_id] = title
+            gradable_total = counts.setdefault((course_id, quiz_id), [0, 0])
+            gradable_total[0] += isinstance(meta, dict) and meta.get("answer") is not None
+            gradable_total[1] += 1
+        required = {course_id for (course_id, _), (ok, total) in counts.items() if LevelingService.is_passable(ok, total)}
+
+        submissions = (
+            await self.session.execute(
+                select(GeneratedTestModel.course_id, GeneratedTestModel.payload).where(
+                    GeneratedTestModel.student_id == student.id,
+                    GeneratedTestModel.test_type == "validation_test_submission",
+                    GeneratedTestModel.level == student.current_level,
+                    GeneratedTestModel.course_id.is_not(None),
+                )
+            )
+        ).all()
+        passed = {
+            course_id
+            for course_id, payload in submissions
+            if LevelingService.is_validation_pass(((payload or {}).get("result") or {}).get("score"))
+        }
+        return [
+            CourseValidationStatusDTO(course_id=course_id, course_title=title, passed=course_id in passed)
+            for course_id, title in titles.items()
+            if course_id in required
+        ]
+
+    async def get_validation_status(self, current_user: DomainUser) -> Sequence[CourseValidationStatusDTO]:
+        student, _ = await self._load_student_and_user(current_user)
+        return await self._course_validation_status(student)
+
+    async def _quiz_course_id(self, quiz_id: int) -> int:
+        stmt = (
+            select(ChapterModel.course_id)
+            .join(LessonModel, LessonModel.chapter_id == ChapterModel.id)
+            .join(QuizModel, QuizModel.lesson_id == LessonModel.id)
+            .where(QuizModel.id == quiz_id)
+        )
+        return (await self.session.execute(stmt)).scalar_one()
+
     async def submit_validation_test(self, current_user: DomainUser, quiz_id: int, answers: list[dict]) -> ValidationTestSubmissionResultDTO:
         student, _ = await self._load_student_and_user(current_user)
 
@@ -403,16 +465,24 @@ class StudentModuleService:
         points_awarded = LevelingService.points_for_quiz(correct, total)
         leveled_up = False
         previous_level = student.current_level
+        course_id = await self._quiz_course_id(quiz_id)
+        status = await self._course_validation_status(student)
+        already_passed = any(item.course_id == course_id and item.passed for item in status)
+        remaining_courses = [
+            item.course_title for item in status if not item.passed and not (passed and item.course_id == course_id)
+        ]
         if passed:
-            points_awarded += LevelingService.validation_pass_bonus_points()
-            new_level = LevelingService.next_level(student.current_level)
-            leveled_up = new_level != previous_level
-            student.current_level = new_level
+            if not already_passed:
+                points_awarded += LevelingService.validation_pass_bonus_points()
+            if not remaining_courses:
+                new_level = LevelingService.next_level(student.current_level)
+                leveled_up = new_level != previous_level
+                student.current_level = new_level
         student.points += points_awarded
         await self.student_repo.update(student)
 
         payload = {"submission": answers, "result": {"score": score, "total": total, "correct": correct, "details": [d.model_dump() for d in details]}}
-        gen = DomainGeneratedTest(id=None, course_id=None, student_id=student.id, level=previous_level, test_type="validation_test_submission", title=f"Validation test {quiz_id} submission", payload=payload)
+        gen = DomainGeneratedTest(id=None, course_id=course_id, student_id=student.id, level=previous_level, test_type="validation_test_submission", title=f"Validation test {quiz_id} submission", payload=payload)
         await gen_repo.create(gen)
 
         await self.audit.log(
@@ -428,7 +498,7 @@ class StudentModuleService:
         return ValidationTestSubmissionResultDTO(
             quiz_id=quiz_id, lesson_id=lesson_id, score=score, total=total, correct=correct, attempts=attempts,
             points_awarded=points_awarded, passed=passed, leveled_up=leveled_up, new_level=student.current_level,
-            details=details,
+            remaining_courses=remaining_courses, details=details,
         )
 
     async def get_placement_test(self, current_user: DomainUser) -> PlacementTestDTO:

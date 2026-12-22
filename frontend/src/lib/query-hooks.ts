@@ -21,6 +21,7 @@ export const queryKeys = {
   studentAvailableQuizzes: ["student", "available-quizzes"] as const,
   studentCompletedQuizzes: ["student", "completed-quizzes"] as const,
   studentValidationResults: ["student", "validation-results"] as const,
+  studentValidationStatus: ["student", "validation-status"] as const,
   studentAvailableValidationTests: ["student", "available-validation-tests"] as const,
   studentPlacementTest: ["student", "placement-test"] as const,
   teacherStudents: ["teacher", "students"] as const,
@@ -135,6 +136,10 @@ export function useStudentValidationResultsQuery() {
   return useQuery({ queryKey: queryKeys.studentValidationResults, queryFn: studentApi.validationResults });
 }
 
+export function useStudentValidationStatusQuery() {
+  return useQuery({ queryKey: queryKeys.studentValidationStatus, queryFn: studentApi.validationStatus });
+}
+
 export function useStudentAvailableValidationTestsQuery() {
   return useQuery({ queryKey: queryKeys.studentAvailableValidationTests, queryFn: studentApi.availableValidationTests });
 }
@@ -150,6 +155,7 @@ export function useSubmitValidationTestMutation() {
         queryClient.invalidateQueries({ queryKey: queryKeys.studentCurrentLevel }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableValidationTests }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentValidationResults }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.studentValidationStatus }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentUnlockedLessons }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableQuizzes }),
       ]);
@@ -167,6 +173,7 @@ export function useSubmitPlacementTestMutation() {
     mutationFn: studentApi.submitPlacementTest,
     onSuccess: async () => {
       await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.studentValidationStatus }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableQuizzes }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentAvailableValidationTests }),
         queryClient.invalidateQueries({ queryKey: queryKeys.studentProfile }),
