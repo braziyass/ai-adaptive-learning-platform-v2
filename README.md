@@ -26,7 +26,7 @@ Ils sont créés automatiquement au démarrage de l'API (`backend/scripts/create
 
 - **Génération par IA** de leçons, quiz, tests de positionnement et de validation, en français, avec sortie JSON validée avant stockage.
 - **RAG** : import de PDF, extraction, découpage avec chevauchement, embeddings, index FAISS et récupération des 5 passages les plus pertinents. Les passages sources sont conservés avec chaque contenu généré.
-- **Parcours adaptatif** : test de positionnement (niveaux 1 à 4), 10 points par bonne réponse, montée de niveau avec 80 % au test de validation (+50 points).
+- **Parcours adaptatif** : test de positionnement (niveaux 1 à 4), 10 points par bonne réponse, montée de niveau avec 80 % à un test de validation dans chaque cours du niveau (+50 points par cours).
 - **Trois espaces** : administrateur, enseignant et étudiant.
 - **Sécurité** : JWT avec jetons de rafraîchissement, rôles, isolation multi-organisation, limitation de débit, journal d'audit.
 

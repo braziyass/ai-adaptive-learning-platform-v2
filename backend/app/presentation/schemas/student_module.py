@@ -180,4 +180,13 @@ class ValidationTestSubmissionResponse(BaseModel):
     passed: bool
     leveled_up: bool
     new_level: int
+    remaining_courses: list[str] = []
     details: list[QuizSubmissionQuestionResultResponse] = []
+
+
+class CourseValidationStatusResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    course_id: int
+    course_title: str
+    passed: bool
