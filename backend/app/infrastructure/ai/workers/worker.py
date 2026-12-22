@@ -38,6 +38,25 @@ from app.infrastructure.db.repositories import (
 )
 
 
+class CurriculumTargetNotFoundError(Exception):
+    """The course or lesson targeted by a generation request does not exist."""
+
+
+QUESTION_TYPES = {"multiple_choice", "true_false", "short_answer"}
+
+
+def normalize_question_type(raw_type: object, options: object) -> str:
+    """Map the LLM's free-form type (e.g. "single_choice", "QCM") to a stored one."""
+    value = str(raw_type or "").strip().lower().replace("-", "_").replace(" ", "_").replace("/", "_")
+    if value in QUESTION_TYPES:
+        return value
+    if isinstance(options, list) and options:
+        return "multiple_choice"
+    if value in {"boolean", "true_or_false", "vrai_faux", "vrai_ou_faux"}:
+        return "true_false"
+    return "short_answer"
+
+
 class GroqChatClient:
     def __init__(self, model: str, api_key: str | None = None, allow_fallback: bool = False) -> None:
         self.model = model
@@ -84,6 +103,11 @@ class GroqChatClient:
         except Exception as exc:
             if self.allow_fallback:
                 return self._fallback_response(prompt)
+            if getattr(exc, "status_code", None) == 429:
+                raise RuntimeError(
+                    "Limite d'utilisation de l'IA (Groq) atteinte. Patientez une minute puis réessayez, "
+                    "ou demandez moins de questions."
+                ) from exc
             raise RuntimeError(f"Groq request failed: {exc}") from exc
 
     def _fallback_response(self, prompt: str) -> str:
@@ -235,7 +259,7 @@ class Worker:
         if course_id is not None:
             course = await self.course_repository.get_by_id(course_id, organization_id=self.organization_id)
             if course is None:
-                raise RuntimeError("Course does not belong to this organization")
+                raise CurriculumTargetNotFoundError("Ce cours est introuvable.")
         else:
             course = await self.course_repository.create(
                 DomainCourse(
@@ -307,18 +331,29 @@ class Worker:
         return artifact.id
 
     async def generate_quiz(self, request: GenerationRequest, lesson_id: int) -> int:
+        # Check the target before spending an LLM call on it.
+        lessons = await self.lesson_repository.list_all_for_organization(self.organization_id)
+        if all(lesson.id != lesson_id for lesson in lessons):
+            raise CurriculumTargetNotFoundError("Cette leçon est introuvable.")
+
         content = self.quiz_generator.generate(request)
+        items = [
+            item
+            for item in content.payload["questions"]
+            if isinstance(item, dict) and str(item.get("question") or "").strip()
+        ]
+        if not items:
+            raise ValueError("Quiz payload contains no usable question")
+
+        # Nothing is committed until _store_artifact, so a failure at any point
+        # leaves the lesson's previous quiz in place.
         quiz = await self.quiz_repository.get_by_lesson_id(lesson_id)
         if quiz is not None:
-            await self.quiz_repository.delete(quiz.id)
-        created_quiz = await self.quiz_repository.create(DomainQuiz(id=None, lesson_id=lesson_id))
-        for item in content.payload.get("questions", []):
-            if not isinstance(item, dict):
-                continue
-            question_text = str(item.get("question", "")).strip()
-            if not question_text:
-                continue
-            question_type = str(item.get("type", "multiple_choice"))
+            await self.quiz_repository.delete(quiz.id, commit=False)
+        created_quiz = await self.quiz_repository.create(DomainQuiz(id=None, lesson_id=lesson_id), commit=False)
+        for item in items:
+            question_text = str(item["question"]).strip()
+            question_type = normalize_question_type(item.get("type"), item.get("options"))
             metadata = {
                 "options": item.get("options", []),
                 "answer": item.get("answer"),
@@ -331,7 +366,8 @@ class Worker:
                     question=question_text,
                     type=question_type,
                     metadata=metadata,
-                )
+                ),
+                commit=False,
             )
         artifact = await self._store_artifact(
             GeneratedArtifact(

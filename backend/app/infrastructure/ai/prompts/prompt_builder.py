@@ -18,7 +18,10 @@ class PromptBuilder:
             chunks,
             f"Générez un quiz de {count} question(s) en JSON avec les clés : title, questions. "
             f"Le tableau questions doit contenir exactement {count} question(s). "
-            "Chaque question doit inclure question, type, options, answer, explanation. Répondez en français.",
+            "Chaque question doit inclure question, type, options, answer, explanation. "
+            "type vaut multiple_choice ou true_false, et options n'est jamais vide. "
+            "answer reprend exactement le texte de la bonne option. "
+            "explanation tient en une phrase courte. Répondez en français.",
         )
 
     def build_placement_test_prompt(self, request: GenerationRequest, chunks: list[RetrievedChunk]) -> str:

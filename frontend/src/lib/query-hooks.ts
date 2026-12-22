@@ -258,7 +258,11 @@ export function useGenerateArtifactMutation() {
     mutationFn: ({ artifactType, payload }: { artifactType: "lesson" | "quiz" | "placement_test" | "validation_test"; payload: AiGenerationRequest }) =>
       aiApi.generateArtifact(artifactType, payload),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.aiGeneration });
+      // A generated lesson may add a course: refresh the pickers (this prefix also covers each course's lessons).
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.aiGeneration }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.adminCourses }),
+      ]);
     },
   });
 }

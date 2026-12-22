@@ -16,9 +16,9 @@ class QuizRepositoryImpl(BaseRepository[QuizModel]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(QuizModel, session)
 
-    async def create(self, quiz: DomainQuiz) -> DomainQuiz:
+    async def create(self, quiz: DomainQuiz, *, commit: bool = True) -> DomainQuiz:
         orm = QuizModel(lesson_id=quiz.lesson_id)
-        orm = await self.add(orm)
+        orm = await self.add(orm, commit=commit)
         return DomainQuiz(id=orm.id, lesson_id=orm.lesson_id)
 
     async def get_by_id(self, id: int) -> Optional[DomainQuiz]:
@@ -45,5 +45,5 @@ class QuizRepositoryImpl(BaseRepository[QuizModel]):
         updated = await super().update(orm)
         return DomainQuiz(id=updated.id, lesson_id=updated.lesson_id)
 
-    async def delete(self, id: int) -> None:
-        await super().delete(id)
+    async def delete(self, id: int, *, commit: bool = True) -> None:
+        await super().delete(id, commit=commit)
