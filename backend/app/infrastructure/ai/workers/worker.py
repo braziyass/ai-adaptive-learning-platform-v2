@@ -337,13 +337,7 @@ class Worker:
             raise CurriculumTargetNotFoundError("Cette leçon est introuvable.")
 
         content = self.quiz_generator.generate(request)
-        items = [
-            item
-            for item in content.payload["questions"]
-            if isinstance(item, dict) and str(item.get("question") or "").strip()
-        ]
-        if not items:
-            raise ValueError("Quiz payload contains no usable question")
+        items = content.payload["questions"]
 
         # Nothing is committed until _store_artifact, so a failure at any point
         # leaves the lesson's previous quiz in place.

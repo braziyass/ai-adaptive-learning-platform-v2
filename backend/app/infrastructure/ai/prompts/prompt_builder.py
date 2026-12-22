@@ -3,6 +3,15 @@ from __future__ import annotations
 from app.infrastructure.ai.types import GenerationRequest, RetrievedChunk
 
 
+# Grading compares the submitted option with "answer", so both must be spelled out.
+QUESTION_FORMAT = (
+    "Chaque question doit inclure question, type, options, answer, explanation. "
+    "type vaut multiple_choice ou true_false, et options n'est jamais vide. "
+    "answer reprend exactement le texte de la bonne option. "
+    "explanation tient en une phrase courte. "
+)
+
+
 class PromptBuilder:
     def build_lesson_prompt(self, request: GenerationRequest, chunks: list[RetrievedChunk]) -> str:
         return self._build_prompt(
@@ -18,10 +27,7 @@ class PromptBuilder:
             chunks,
             f"Générez un quiz de {count} question(s) en JSON avec les clés : title, questions. "
             f"Le tableau questions doit contenir exactement {count} question(s). "
-            "Chaque question doit inclure question, type, options, answer, explanation. "
-            "type vaut multiple_choice ou true_false, et options n'est jamais vide. "
-            "answer reprend exactement le texte de la bonne option. "
-            "explanation tient en une phrase courte. Répondez en français.",
+            f"{QUESTION_FORMAT}Répondez en français.",
         )
 
     def build_placement_test_prompt(self, request: GenerationRequest, chunks: list[RetrievedChunk]) -> str:
@@ -30,7 +36,7 @@ class PromptBuilder:
             f"Générez un test de positionnement UNIQUE de {count} question(s) couvrant l'ensemble des sujets/cours "
             f"fournis en contexte (pas un seul niveau ou une seule matière) en JSON avec les clés : title, questions, "
             f"scoring_rules. Le tableau questions doit contenir exactement {count} question(s), réparties le plus "
-            "également possible sur les différents cours fournis. Répondez en français."
+            f"également possible sur les différents cours fournis. {QUESTION_FORMAT}Répondez en français."
         )
         return self._build_prompt(request, chunks, instruction, include_level=False)
 
@@ -38,7 +44,8 @@ class PromptBuilder:
         return self._build_prompt(
             request,
             chunks,
-            "Générez un test de validation en JSON avec les clés : title, questions, pass_mark, scoring_rules. Répondez en français.",
+            "Générez un test de validation en JSON avec les clés : title, questions, pass_mark, scoring_rules. "
+            f"{QUESTION_FORMAT}Répondez en français.",
         )
 
     def _build_prompt(self, request: GenerationRequest, chunks: list[RetrievedChunk], instruction: str, include_level: bool = True) -> str:
