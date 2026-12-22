@@ -11,5 +11,5 @@ class RetrieverService:
     def retrieve(self, query: str, top_k: int = 5) -> list[RetrievedChunk]:
         chunks = self.vector_store.search(query, top_k=top_k)
         if not chunks:
-            raise RuntimeError("No relevant chunks found for generation")
+            raise RuntimeError("Aucun document indexé. Importez un PDF avant de générer une ressource.")
         return chunks

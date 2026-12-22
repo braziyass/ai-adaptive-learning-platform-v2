@@ -17,10 +17,10 @@ class QuestionRepositoryImpl(BaseRepository[QuestionModel]):
     def __init__(self, session: AsyncSession) -> None:
         super().__init__(QuestionModel, session)
 
-    async def create(self, question: DomainQuestion) -> DomainQuestion:
+    async def create(self, question: DomainQuestion, *, commit: bool = True) -> DomainQuestion:
         qtype = question.type.value if hasattr(question.type, "value") else question.type
         orm = QuestionModel(quiz_id=question.quiz_id, question=question.question, type=QuestionTypeEnum(qtype), meta=question.metadata)
-        orm = await self.add(orm)
+        orm = await self.add(orm, commit=commit)
         return DomainQuestion(id=orm.id, quiz_id=orm.quiz_id, question=orm.question, type=orm.type.value, metadata=orm.meta)
 
     async def get_by_id(self, id: int) -> Optional[DomainQuestion]:

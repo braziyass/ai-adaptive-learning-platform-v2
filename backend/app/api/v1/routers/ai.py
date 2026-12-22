@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.domain.entities.user import User as DomainUser
 from app.infrastructure.ai.config import AISettings
 from app.infrastructure.ai.types import GenerationRequest as AIWorkerGenerationRequest
-from app.infrastructure.ai.workers.worker import Worker
+from app.infrastructure.ai.workers.worker import CurriculumTargetNotFoundError, Worker
 from app.presentation.dependencies import get_current_admin
 from app.presentation.schemas.ai import GenerationRequest as GenerationRequestPayload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -112,6 +112,14 @@ async def generate_artifact(
             artifact_id = await worker.generate_validation_test(request=request)
         else:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unsupported artifact type")
+    except CurriculumTargetNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        # The model answered, but not with the structure we asked for.
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="La réponse de l'IA est incomplète ou mal formée. Réessayez.",
+        ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
